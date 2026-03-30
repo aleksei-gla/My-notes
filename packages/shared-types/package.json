@@ -1,0 +1,19 @@
+{
+  "name": "@zipparts/shared-types",
+  "version": "1.0.0",
+  "description": "Shared TypeScript types and Prisma schema for ZipParts",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:studio": "prisma studio"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.7.1"
+  },
+  "devDependencies": {
+    "prisma": "^5.7.1",
+    "typescript": "^5.3.3"
+  }
+}

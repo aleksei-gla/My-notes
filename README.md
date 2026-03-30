@@ -1,147 +1,138 @@
-# Private Notes App
+# ZipParts - Parts Finder Portal
 
-A secure web application for managing private notes with an admin panel, built with Next.js, TypeScript, and SQLite.
+A scalable SaaS platform connecting wreckers, parts shops, mechanics, repair shops, and private individuals for vehicle parts requests and responses.
 
-## Features
-
-- 🔐 **Secure Authentication** - NextAuth.js with credentials provider
-- 📝 **Note Management** - Create, read, update, and delete notes
-- 🏷️ **Tag System** - Organize notes with custom tags
-- 🔍 **Search & Filter** - Find notes quickly with search and tag filtering
-- 🔒 **Privacy Controls** - Mark notes as private or public
-- 📎 **File Attachments** - Upload and attach files to notes
-- 📱 **Responsive Design** - Works on desktop and mobile devices
-- 🎨 **Modern UI** - Clean, intuitive interface with Tailwind CSS
-
-## Tech Stack
-
-- **Frontend**: Next.js 14, React, TypeScript, Tailwind CSS
-- **Backend**: Next.js API Routes
-- **Database**: SQLite with Prisma ORM
-- **Authentication**: NextAuth.js
-- **File Storage**: Local file system
-- **UI Components**: Lucide React icons
-
-## Quick Start
-
-1. **Clone and setup**:
-   ```bash
-   cd "My notes"
-   node setup.js
-   ```
-
-2. **Start the development server**:
-   ```bash
-   npm run dev
-   ```
-
-3. **Open your browser**:
-   Navigate to [http://localhost:3000](http://localhost:3000)
-
-4. **Sign in with demo credentials**:
-   - Email: `admin@example.com`
-   - Password: `password123`
-
-## Project Structure
+## 🏗️ Repository Structure
 
 ```
-├── app/                    # Next.js app directory
-│   ├── api/               # API routes
-│   ├── auth/              # Authentication pages
-│   └── globals.css        # Global styles
-├── components/            # React components
-├── lib/                   # Utility libraries
-├── prisma/                # Database schema
-├── types/                 # TypeScript type definitions
-└── uploads/               # File uploads directory
+ZipParts/
+├── backend/              # Node.js + Express + TypeScript API
+├── frontend/             # React + Vite + TypeScript application
+├── packages/
+│   └── shared-types/     # Shared TypeScript types
+├── docker/               # Docker infrastructure and scripts
+└── docker-compose.yml    # Docker Compose configuration
 ```
 
-## Database Schema
+## 🚀 Quick Start
 
-The app uses SQLite with the following main entities:
+### Prerequisites
 
-- **Users** - User accounts and authentication
-- **Notes** - Private notes with content and metadata
-- **Attachments** - File attachments linked to notes
-- **Tags** - Categorization system for notes
+- Docker Desktop (or Docker Engine + Docker Compose)
+- Node.js 18+ (for local development)
 
-## API Endpoints
-
-- `GET /api/notes` - Fetch all notes for authenticated user
-- `POST /api/notes` - Create a new note
-- `PUT /api/notes/[id]` - Update a note
-- `DELETE /api/notes/[id]` - Delete a note
-
-## Development Commands
+### 1. Clone Repository
 
 ```bash
-# Start development server
+git clone <repository-url>
+cd ZipParts
+```
+
+### 2. Setup Environment
+
+```bash
+cp .env.example .env
+# Edit .env with your configuration
+```
+
+### 3. Start Services
+
+```bash
+docker compose up
+```
+
+### 4. Run Migrations
+
+```bash
+docker compose exec backend npx prisma migrate deploy
+```
+
+### 5. Access Application
+
+- **Frontend**: http://localhost:3000
+- **Backend API**: http://localhost:4000/api/v1
+- **Nginx Proxy**: http://localhost
+
+## 📚 Documentation
+
+- [Architecture](./ARCHITECTURE.md) - System architecture overview
+- [API Design](./API_DESIGN.md) - Complete API specification
+- [Database Design](./DATABASE_DESIGN.md) - Database schema and design
+- [Docker Setup](./DOCKER_SETUP.md) - Docker infrastructure guide
+- [Repository Structure](./REPO_STRUCTURE.md) - Detailed structure guide
+- [Backend Implementation](./BACKEND_IMPLEMENTATION.md) - Backend details
+- [Frontend Implementation](./FRONTEND_IMPLEMENTATION.md) - Frontend details
+
+## 🛠️ Development
+
+### Backend Development
+
+```bash
+cd backend
+npm install
 npm run dev
-
-# Build for production
-npm run build
-
-# Start production server
-npm start
-
-# Database commands
-npm run db:push      # Push schema changes to database
-npm run db:generate  # Generate Prisma client
-npm run db:studio    # Open Prisma Studio (database GUI)
-
-# Linting
-npm run lint
 ```
 
-## Security Features
+### Frontend Development
 
-- **Authentication Required** - All routes protected by NextAuth.js
-- **User Isolation** - Users can only access their own notes
-- **Input Validation** - Server-side validation for all inputs
-- **SQL Injection Protection** - Prisma ORM prevents SQL injection
-- **File Upload Security** - Restricted file types and size limits
-
-## Customization
-
-### Adding New Features
-
-1. **Database Changes**: Update `prisma/schema.prisma` and run `npm run db:push`
-2. **API Routes**: Add new routes in `app/api/`
-3. **Components**: Create reusable components in `components/`
-4. **Styling**: Use Tailwind CSS classes or extend the theme
-
-### Environment Variables
-
-Create a `.env.local` file with:
-
-```env
-DATABASE_URL="file:./dev.db"
-NEXTAUTH_URL="http://localhost:3000"
-NEXTAUTH_SECRET="your-secret-key-here"
-UPLOAD_DIR="./uploads"
+```bash
+cd frontend
+npm install
+npm run dev
 ```
 
-## Deployment
+### Docker Development Mode
 
-For production deployment:
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+```
 
-1. **Set up environment variables** with production values
-2. **Run database migrations**: `npm run db:push`
-3. **Build the application**: `npm run build`
-4. **Start the server**: `npm start`
+## 📦 Tech Stack
 
-## Contributing
+### Backend
+- Node.js + Express
+- TypeScript
+- Prisma ORM
+- PostgreSQL
+- Redis
+- JWT Authentication
+- OAuth (Google, Facebook)
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
+### Frontend
+- React 18
+- TypeScript
+- Vite
+- TailwindCSS
+- React Router
+- React Query
+- Zustand
 
-## License
+### Infrastructure
+- Docker
+- Docker Compose
+- Nginx
+- PostgreSQL
+- Redis
 
-This project is open source and available under the [MIT License](LICENSE).
+## 🔐 Features
 
-## Support
+- ✅ User authentication (JWT, OAuth)
+- ✅ Multiple account types
+- ✅ Parts request system
+- ✅ Supplier response system
+- ✅ Real-time chat
+- ✅ Notifications
+- ✅ Billing and subscriptions
+- ✅ Request expiration (60 days)
 
-For questions or issues, please open a GitHub issue or contact the development team.
+## 📝 License
+
+[Your License Here]
+
+## 👥 Contributing
+
+[Contributing Guidelines]
+
+---
+
+**Built with ❤️ for the automotive parts industry**

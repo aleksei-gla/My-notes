@@ -1,0 +1,596 @@
+// ZipParts - Complete Database Schema
+// Prisma ORM Schema for Parts Finder Portal
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum AccountType {
+  INDIVIDUAL
+  WRECKER
+  PARTS_SHOP
+  MECHANIC
+  REPAIR_SHOP
+}
+
+enum CompanyType {
+  SOLE_PROPRIETORSHIP
+  PARTNERSHIP
+  LLC
+  CORPORATION
+  OTHER
+}
+
+enum SubscriptionType {
+  FREE
+  BASIC
+  PROFESSIONAL
+  ENTERPRISE
+}
+
+enum RequestTargetType {
+  ALL
+  WRECKERS_ONLY
+  PARTS_SHOPS_ONLY
+  MECHANICS_ONLY
+  REPAIR_SHOPS_ONLY
+}
+
+enum AvailabilityStatus {
+  IN_STOCK
+  OUT_OF_STOCK
+  BACKORDER
+  DISCONTINUED
+  AVAILABLE_SOON
+}
+
+enum RequestStatus {
+  ACTIVE
+  CLOSED
+  CANCELLED
+  EXPIRED
+  FULFILLED
+}
+
+enum ResponseStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELLED
+  EXPIRED
+  SUSPENDED
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum NotificationType {
+  PARTS_REQUEST_RESPONSE
+  NEW_MESSAGE
+  SUBSCRIPTION_EXPIRING
+  PAYMENT_RECEIVED
+  REQUEST_EXPIRED
+  SYSTEM_ANNOUNCEMENT
+}
+
+enum NotificationStatus {
+  UNREAD
+  READ
+  ARCHIVED
+}
+
+// ============================================================================
+// USERS
+// ============================================================================
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique @db.VarChar(255)
+  emailVerified Boolean  @default(false)
+  passwordHash  String?  @db.VarChar(255)
+  accountType   AccountType @default(INDIVIDUAL)
+  isActive      Boolean  @default(true)
+  lastLoginAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  personalProfile PersonalProfile?
+  companyProfile  CompanyProfile?
+  vehicles        Vehicle[]
+  partRequests    PartRequest[]
+  supplierResponses SupplierResponse[]
+  subscriptions   Subscription[]
+  licenseKeys     LicenseKey[]
+  payments        Payment[]
+  chatParticipants ChatParticipant[]
+  messages        Message[]
+  sentNotifications Notification[] @relation("NotificationSender")
+  receivedNotifications Notification[] @relation("NotificationReceiver")
+  oauthAccounts   OAuthAccount[]
+
+  @@index([email])
+  @@index([accountType])
+  @@index([isActive])
+  @@index([createdAt])
+  @@map("users")
+}
+
+// ============================================================================
+// PROFILES
+// ============================================================================
+
+model PersonalProfile {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  firstName   String   @db.VarChar(100)
+  lastName    String   @db.VarChar(100)
+  phone       String?  @db.VarChar(20)
+  dateOfBirth DateTime?
+  address     String?  @db.Text
+  city        String?  @db.VarChar(100)
+  state       String?  @db.VarChar(100)
+  zipCode     String?  @db.VarChar(20)
+  country     String?  @db.VarChar(100)
+  avatarUrl   String?  @db.VarChar(500)
+  bio         String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([city, state])
+  @@map("personal_profiles")
+}
+
+model CompanyProfile {
+  id              String      @id @default(uuid())
+  userId          String      @unique
+  companyName     String      @db.VarChar(255)
+  companyType     CompanyType
+  taxId           String?     @db.VarChar(50)
+  registrationNumber String?  @db.VarChar(100)
+  website         String?     @db.VarChar(500)
+  phone           String?      @db.VarChar(20)
+  email           String?      @db.VarChar(255)
+  address         String?      @db.Text
+  city            String?      @db.VarChar(100)
+  state           String?      @db.VarChar(100)
+  zipCode         String?      @db.VarChar(20)
+  country         String?      @db.VarChar(100)
+  logoUrl         String?      @db.VarChar(500)
+  description     String?      @db.Text
+  yearEstablished Int?
+  employeeCount   Int?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([companyName])
+  @@index([city, state])
+  @@map("company_profiles")
+}
+
+// ============================================================================
+// VEHICLES
+// ============================================================================
+
+model Vehicle {
+  id          String   @id @default(uuid())
+  userId      String
+  make        String   @db.VarChar(100)
+  model       String   @db.VarChar(100)
+  year        Int
+  vin         String?  @db.VarChar(17)
+  licensePlate String? @db.VarChar(20)
+  color       String?  @db.VarChar(50)
+  mileage     Int?
+  notes       String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([make, model, year])
+  @@index([vin])
+  @@map("vehicles")
+}
+
+// ============================================================================
+// PART REQUESTS
+// ============================================================================
+
+model PartRequest {
+  id              String          @id @default(uuid())
+  userId          String
+  vehicleId       String?
+  title           String          @db.VarChar(255)
+  description     String?         @db.Text
+  requestTarget   RequestTargetType @default(ALL)
+  status          RequestStatus   @default(ACTIVE)
+  urgency         String          @default("medium") @db.VarChar(20) // low, medium, high
+  expiresAt       DateTime
+  fulfilledAt     DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  // Relations
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicle           Vehicle?            @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  requestedParts    RequestedPart[]
+  supplierResponses SupplierResponse[]
+  attachments       PartRequestAttachment[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([requestTarget])
+  @@index([expiresAt])
+  @@index([createdAt])
+  @@index([status, expiresAt])
+  @@index([userId, status])
+  @@map("part_requests")
+}
+
+model RequestedPart {
+  id            String   @id @default(uuid())
+  partRequestId String
+  partName      String   @db.VarChar(255)
+  partNumber    String?  @db.VarChar(100)
+  oemNumber     String?  @db.VarChar(100)
+  condition     String   @default("any") @db.VarChar(50) // new, used, refurbished, any
+  quantity      Int      @default(1)
+  notes         String?  @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  partRequest PartRequest @relation(fields: [partRequestId], references: [id], onDelete: Cascade)
+
+  @@index([partRequestId])
+  @@index([partName])
+  @@index([partNumber])
+  @@index([oemNumber])
+  @@map("requested_parts")
+}
+
+model PartRequestAttachment {
+  id            String   @id @default(uuid())
+  partRequestId String
+  fileName      String   @db.VarChar(255)
+  fileUrl       String   @db.VarChar(500)
+  fileType      String   @db.VarChar(50)
+  fileSize      Int      // in bytes
+  uploadedAt    DateTime @default(now())
+
+  // Relations
+  partRequest PartRequest @relation(fields: [partRequestId], references: [id], onDelete: Cascade)
+
+  @@index([partRequestId])
+  @@map("part_request_attachments")
+}
+
+// ============================================================================
+// SUPPLIER RESPONSES
+// ============================================================================
+
+model SupplierResponse {
+  id            String         @id @default(uuid())
+  partRequestId String
+  userId        String
+  message       String?        @db.Text
+  status        ResponseStatus @default(PENDING)
+  totalPrice    Decimal?       @db.Decimal(10, 2)
+  shippingCost  Decimal?       @db.Decimal(10, 2)
+  estimatedDeliveryDays Int?
+  warranty      String?        @db.VarChar(255)
+  notes         String?        @db.Text
+  respondedAt   DateTime       @default(now())
+  acceptedAt     DateTime?
+  rejectedAt     DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  // Relations
+  partRequest   PartRequest    @relation(fields: [partRequestId], references: [id], onDelete: Cascade)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  responseParts ResponsePart[]
+  attachments   ResponseAttachment[]
+
+  @@index([partRequestId])
+  @@index([userId])
+  @@index([status])
+  @@index([respondedAt])
+  @@index([partRequestId, status])
+  @@map("supplier_responses")
+}
+
+model ResponsePart {
+  id                 String   @id @default(uuid())
+  supplierResponseId String
+  requestedPartId    String?
+  partName           String   @db.VarChar(255)
+  partNumber         String?  @db.VarChar(100)
+  oemNumber          String?  @db.VarChar(100)
+  condition          String   @db.VarChar(50)
+  availabilityStatus AvailabilityStatus
+  quantity           Int      @default(1)
+  unitPrice          Decimal  @db.Decimal(10, 2)
+  notes              String?  @db.Text
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  // Relations
+  supplierResponse SupplierResponse @relation(fields: [supplierResponseId], references: [id], onDelete: Cascade)
+
+  @@index([supplierResponseId])
+  @@index([partName])
+  @@index([partNumber])
+  @@index([availabilityStatus])
+  @@map("response_parts")
+}
+
+model ResponseAttachment {
+  id                 String   @id @default(uuid())
+  supplierResponseId String
+  fileName           String   @db.VarChar(255)
+  fileUrl            String   @db.VarChar(500)
+  fileType           String   @db.VarChar(50)
+  fileSize           Int      // in bytes
+  uploadedAt         DateTime @default(now())
+
+  // Relations
+  supplierResponse SupplierResponse @relation(fields: [supplierResponseId], references: [id], onDelete: Cascade)
+
+  @@index([supplierResponseId])
+  @@map("response_attachments")
+}
+
+// ============================================================================
+// SUBSCRIPTIONS & BILLING
+// ============================================================================
+
+model Subscription {
+  id                String            @id @default(uuid())
+  userId            String
+  subscriptionType  SubscriptionType
+  status            SubscriptionStatus @default(ACTIVE)
+  currentPeriodStart DateTime
+  currentPeriodEnd   DateTime
+  cancelAtPeriodEnd  Boolean          @default(false)
+  cancelledAt        DateTime?
+  trialStart         DateTime?
+  trialEnd           DateTime?
+  stripeSubscriptionId String?        @unique @db.VarChar(255)
+  stripeCustomerId   String?          @db.VarChar(255)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  // Relations
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments Payment[]
+  licenseKeys LicenseKey[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([subscriptionType])
+  @@index([currentPeriodEnd])
+  @@index([stripeSubscriptionId])
+  @@index([userId, status])
+  @@map("subscriptions")
+}
+
+model LicenseKey {
+  id            String   @id @default(uuid())
+  userId        String
+  subscriptionId String?
+  key           String   @unique @db.VarChar(255)
+  isActive      Boolean  @default(true)
+  expiresAt     DateTime?
+  activatedAt   DateTime?
+  deactivatedAt DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([key])
+  @@index([isActive])
+  @@index([expiresAt])
+  @@map("license_keys")
+}
+
+model Payment {
+  id              String        @id @default(uuid())
+  userId          String
+  subscriptionId  String?
+  amount          Decimal       @db.Decimal(10, 2)
+  currency        String        @default("USD") @db.VarChar(3)
+  status          PaymentStatus @default(PENDING)
+  paymentMethod   String?       @db.VarChar(50)
+  stripePaymentId String?       @unique @db.VarChar(255)
+  stripeInvoiceId String?       @db.VarChar(255)
+  description     String?       @db.Text
+  metadata        Json?
+  paidAt          DateTime?
+  refundedAt      DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  // Relations
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([status])
+  @@index([subscriptionId])
+  @@index([stripePaymentId])
+  @@index([createdAt])
+  @@index([userId, status])
+  @@map("payments")
+}
+
+// ============================================================================
+// CHAT & MESSAGING
+// ============================================================================
+
+model Chat {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  participants ChatParticipant[]
+  messages     Message[]
+
+  @@map("chats")
+}
+
+model ChatParticipant {
+  id        String   @id @default(uuid())
+  chatId    String
+  userId    String
+  joinedAt  DateTime @default(now())
+  leftAt    DateTime?
+  lastReadAt DateTime?
+
+  // Relations
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([chatId, userId])
+  @@index([chatId])
+  @@index([userId])
+  @@index([userId, lastReadAt])
+  @@map("chat_participants")
+}
+
+model Message {
+  id          String        @id @default(uuid())
+  chatId      String
+  senderId    String
+  content     String        @db.Text
+  status      MessageStatus @default(SENT)
+  editedAt    DateTime?
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Relations
+  chat        Chat          @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender      User          @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  attachments MessageAttachment[]
+
+  @@index([chatId])
+  @@index([senderId])
+  @@index([createdAt])
+  @@index([chatId, createdAt])
+  @@index([status])
+  @@map("messages")
+}
+
+model MessageAttachment {
+  id        String   @id @default(uuid())
+  messageId String
+  fileName  String   @db.VarChar(255)
+  fileUrl   String   @db.VarChar(500)
+  fileType  String   @db.VarChar(50)
+  fileSize  Int      // in bytes
+  uploadedAt DateTime @default(now())
+
+  // Relations
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+  @@map("message_attachments")
+}
+
+// ============================================================================
+// NOTIFICATIONS
+// ============================================================================
+
+model Notification {
+  id        String            @id @default(uuid())
+  senderId  String?
+  receiverId String
+  type      NotificationType
+  title     String            @db.VarChar(255)
+  message   String            @db.Text
+  status    NotificationStatus @default(UNREAD)
+  metadata  Json?
+  readAt    DateTime?
+  archivedAt DateTime?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  // Relations
+  sender   User?  @relation("NotificationSender", fields: [senderId], references: [id], onDelete: SetNull)
+  receiver User   @relation("NotificationReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@index([receiverId])
+  @@index([status])
+  @@index([type])
+  @@index([createdAt])
+  @@index([receiverId, status])
+  @@index([receiverId, createdAt])
+  @@map("notifications")
+}
+
+// ============================================================================
+// OAUTH ACCOUNTS
+// ============================================================================
+
+model OAuthAccount {
+  id            String   @id @default(uuid())
+  userId       String
+  provider     String   @db.VarChar(50) // google, facebook
+  providerId   String   @db.VarChar(255)
+  accessToken  String?  @db.Text
+  refreshToken String?  @db.Text
+  expiresAt    DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@index([userId])
+  @@index([provider, providerId])
+  @@map("oauth_accounts")
+}
